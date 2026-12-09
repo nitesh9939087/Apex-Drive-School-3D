@@ -1,59 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
-sky_top_color = Color(0.16, 0.36, 0.65, 1)
-sky_horizon_color = Color(0.65, 0.78, 0.9, 1)
-ground_bottom_color = Color(0.12, 0.14, 0.18, 1)
-ground_horizon_color = Color(0.45, 0.52, 0.6, 1)
-
-[sub_resource type="Sky" id="Sky_main"]
-sky_material = SubResource("ProceduralSkyMaterial_sky")
-
-[sub_resource type="Environment" id="Environment_main"]
-background_mode = 2
-sky = SubResource("Sky_main")
-ambient_light_source = 3
-ambient_light_color = Color(0.85, 0.9, 0.98, 1)
-ambient_light_energy = 0.85
-tonemap_mode = 2
-fog_enabled = true
-fog_light_color = Color(0.62, 0.74, 0.86, 1)
-fog_density = 0.0018
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
-size = Vector3(2000, 2, 2000)
-
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node2D"]
 script = ExtResource("1_main")
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_main")
-
-[node name="SunLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.819152, -0.40558, 0.40558, 0, 0.707107, 0.707107, -0.573576, -0.579228, 0.579228, 0, 45, 0)
-light_color = Color(1, 0.97, 0.91, 1)
-light_energy = 1.25
-shadow_enabled = true
-directional_shadow_max_distance = 120.0
-
-[node name="GroundBody" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
-
-[node name="GroundCollision" type="CollisionShape3D" parent="GroundBody"]
-shape = SubResource("BoxShape3D_ground")
-
-[node name="CityRoot" type="Node3D" parent="."]
-
-[node name="GarageRoot" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 500, 0)
-
-[node name="TrafficRoot" type="Node3D" parent="."]
-
-[node name="MissionRoot" type="Node3D" parent="."]
-
-[node name="Camera3D" type="Camera3D" parent="."]
-current = true
-fov = 62.0
-far = 500.0

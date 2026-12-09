@@ -1,4 +1,4 @@
-name: Build Godot Android APK
+name: Build Carrom Royal Pro APK
 
 on:
   push:
@@ -52,25 +52,25 @@ jobs:
           export/android/debug_keystore_pass = "android"
           SET
 
-      - name: Import Godot project & 3D GLB assets
+      - name: Import Godot project & assets
         run: |
           godot --headless --import --quit || true
 
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --verbose --export-debug "Android" build/apex-drive-godot.apk
-          ls -lh build/apex-drive-godot.apk
+          godot --headless --verbose --export-debug "Android" build/carrom-royal-pro.apk
+          ls -lh build/carrom-royal-pro.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: apex-drive-godot-apk
-          path: build/apex-drive-godot.apk
+          name: carrom-royal-pro-apk
+          path: build/carrom-royal-pro.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Apex Drive Godot v1.0.${{ github.run_number }}
-          files: build/apex-drive-godot.apk
+          name: Carrom Royal Pro v1.0.${{ github.run_number }}
+          files: build/carrom-royal-pro.apk
