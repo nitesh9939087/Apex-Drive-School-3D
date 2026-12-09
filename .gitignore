@@ -1,6 +1,5 @@
-node_modules/
-dist/
-android/
-release/
-.DS_Store
-*.log
+.godot/
+build/
+*.apk
+*.aab
+*.keystore
