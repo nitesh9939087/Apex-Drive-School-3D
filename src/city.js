@@ -105,8 +105,6 @@ export function buildCity(scene, world, groundMat) {
   // Place the real 41-texture 2026_new_year_city.glb into the 4 Downtown Blocks around the central plaza!
   const realCityBlocks = [
     [0, -64],
-    [-64, 0],
-    [64, 0],
     [0, 64],
   ];
 

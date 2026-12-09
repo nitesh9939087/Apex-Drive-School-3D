@@ -15,7 +15,7 @@ const GEARS_ORDER = ['R', 'N', '1', '2', '3', '4', '5', '6'];
 
 const canvas = document.getElementById('game-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -27,10 +27,14 @@ scene.background = new THREE.Color(0x7cc4fa);
 scene.fog = new THREE.FogExp2(0x7cc4fa, 0.0042);
 
 // Real PBR metallic reflections for Range Rover Velar, BMW i8, Taxi & Ambulance
-const pmremGenerator = new THREE.PMREMGenerator(renderer);
-const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-scene.environment = envRT.texture;
-pmremGenerator.dispose();
+try {
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  const envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = envRT.texture;
+  pmremGenerator.dispose();
+} catch (e) {
+  console.warn('[env] RoomEnvironment fallback:', e);
+}
 
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.15, 420);
 
@@ -46,7 +50,7 @@ scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xfff7ed, 2.3);
 sunLight.position.set(55, 85, 45);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.set(1024, 1024);
 sunLight.shadow.camera.near = 10;
 sunLight.shadow.camera.far = 230;
 const d = 85;
@@ -488,26 +492,35 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 
-// Boot: preload all 6 real GLB models with progress bar
+window.addEventListener('error', (ev) => {
+  const txtEl = document.getElementById('load-status');
+  if (txtEl) txtEl.textContent = 'Error: ' + (ev.message || 'init failed');
+});
+
 async function boot() {
   const loaderEl = document.getElementById('loading-overlay');
   const barEl = document.getElementById('load-bar-fill');
   const txtEl = document.getElementById('load-status');
-
-  await preloadAllAssets((pct, key) => {
-    const p = Math.round(pct * 100);
-    if (barEl) barEl.style.width = `${p}%`;
-    if (txtEl) txtEl.textContent = `Loading 3D Asset: ${key.toUpperCase()} (${p}%)`;
-  });
-
-  city = buildCity(scene, world, groundMat);
-  traffic = createTrafficSystem(scene, world);
-  playerCar = createPlayerCar(scene, world, wheelMat, sim.carType, sim.paintColor);
-  attachCrashListener();
-  spawnForMission('free', true);
-
-  if (loaderEl) loaderEl.classList.add('hidden');
-  requestAnimationFrame(animate);
+  try {
+    await preloadAllAssets((pct, label) => {
+      const p = Math.max(8, Math.round(pct * 100));
+      if (barEl) barEl.style.width = `${p}%`;
+      if (txtEl) txtEl.textContent = label;
+    });
+    if (txtEl) txtEl.textContent = 'Building 3D City & Garage...';
+    await new Promise((r) => setTimeout(r, 30));
+    city = buildCity(scene, world, groundMat);
+    traffic = createTrafficSystem(scene, world);
+    playerCar = createPlayerCar(scene, world, wheelMat, sim.carType, sim.paintColor);
+    attachCrashListener();
+    spawnForMission('free', true);
+    requestAnimationFrame(animate);
+  } catch (err) {
+    console.error('[boot] error:', err);
+    if (txtEl) txtEl.textContent = 'Boot error: ' + (err?.message || err);
+  } finally {
+    if (loaderEl) loaderEl.classList.add('hidden');
+  }
 }
 
 boot();
