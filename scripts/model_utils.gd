@@ -15,28 +15,52 @@ static func load_glb_normalized(path: String, target_length: float = 4.4, extra_
 	var instance: Node3D = packed.instantiate()
 	wrapper.add_child(instance)
 
-	var aabb := _compute_aabb(instance)
+	var aabb := _compute_aabb(wrapper)
 	if aabb.size.length() < 0.001:
 		return wrapper
 
 	# Orient longest horizontal axis along +Z (Godot VehicleBody3D forward)
 	if aabb.size.x > aabb.size.z * 1.15:
 		instance.rotate_y(PI * 0.5)
-		aabb = _compute_aabb(instance)
+		aabb = _compute_aabb(wrapper)
 
 	if absf(extra_yaw_deg) > 0.01:
 		instance.rotate_y(deg_to_rad(extra_yaw_deg))
-		aabb = _compute_aabb(instance)
+		aabb = _compute_aabb(wrapper)
 
 	var max_horiz := maxf(aabb.size.x, aabb.size.z)
 	if max_horiz > 0.001:
 		var s := target_length / max_horiz
 		instance.scale = Vector3.ONE * s
-		aabb = _compute_aabb(instance)
+		aabb = _compute_aabb(wrapper)
 
-	# Center X/Z and place bottom at Y = 0
+	# Now aabb is in wrapper-local (scaled & rotated) space: center X/Z and rest bottom at Y = 0
 	var center := aabb.get_center()
-	instance.position = Vector3(-center.x, -aabb.position.y, -center.z)
+	instance.position -= Vector3(center.x, aabb.position.y, center.z)
+	return wrapper
+
+static func load_city_block_normalized(path: String, target_span: float = 54.0, extra_yaw_deg: float = 0.0) -> Node3D:
+	var wrapper := Node3D.new()
+	if not ResourceLoader.exists(path):
+		return wrapper
+	var packed := ResourceLoader.load(path)
+	if packed == null or not (packed is PackedScene):
+		return wrapper
+
+	var instance: Node3D = packed.instantiate()
+	wrapper.add_child(instance)
+
+	var aabb := _compute_aabb(wrapper)
+	var max_horiz := maxf(aabb.size.x, aabb.size.z)
+	if max_horiz > 0.001:
+		var s := target_span / max_horiz
+		instance.scale = Vector3.ONE * s
+	if absf(extra_yaw_deg) > 0.01:
+		instance.rotate_y(deg_to_rad(extra_yaw_deg))
+
+	aabb = _compute_aabb(wrapper)
+	var center := aabb.get_center()
+	instance.position -= Vector3(center.x, aabb.position.y, center.z)
 	return wrapper
 
 static func load_pedestrian_normalized(path: String, target_height: float = 1.75) -> Node3D:
@@ -50,16 +74,15 @@ static func load_pedestrian_normalized(path: String, target_height: float = 1.75
 	var instance: Node3D = packed.instantiate()
 	wrapper.add_child(instance)
 
-	var aabb := _compute_aabb(instance)
+	var aabb := _compute_aabb(wrapper)
 	if aabb.size.y > 0.001:
 		var s := target_height / aabb.size.y
 		instance.scale = Vector3.ONE * s
-		aabb = _compute_aabb(instance)
+		aabb = _compute_aabb(wrapper)
 
 	var center := aabb.get_center()
-	instance.position = Vector3(-center.x, -aabb.position.y, -center.z)
+	instance.position -= Vector3(center.x, aabb.position.y, center.z)
 
-	# Auto-play walk animation if present
 	var anim_player := _find_animation_player(instance)
 	if anim_player != null:
 		var anims := anim_player.get_animation_list()

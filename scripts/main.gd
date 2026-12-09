@@ -20,7 +20,7 @@ var _turntable: Node3D
 var _selected_car_idx: int = 0
 var _selected_mode: String = "free"
 var _in_garage: bool = true
-var _cam_mode: int = 0 # 0=Chase, 1=Hood, 2=Top
+var _cam_mode: int = 0
 
 func _ready() -> void:
 	_hud = GameHUD.new()
@@ -93,6 +93,8 @@ func _on_drive_pressed() -> void:
 	_player_car.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.5, 0.0))
 	_player_car.linear_velocity = Vector3.ZERO
 	_player_car.angular_velocity = Vector3.ZERO
+	camera.global_position = Vector3(0.0, 3.8, -8.5)
+	camera.look_at(Vector3(0.0, 1.2, 4.0), Vector3.UP)
 	_city_builder.start_mode(_selected_mode)
 
 func _on_garage_pressed() -> void:
@@ -128,10 +130,16 @@ func _process(delta: float) -> void:
 
 func _update_camera(delta: float) -> void:
 	var car_pos := _player_car.global_position
-	var fwd := _player_car.global_transform.basis.z.normalized()
+	var fwd := _player_car.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.01:
+		fwd = Vector3(0, 0, 1)
+	fwd = fwd.normalized()
+
 	if _cam_mode == 0:
-		var target_pos := car_pos - fwd * 7.8 + Vector3(0.0, 3.3, 0.0)
-		camera.global_position = camera.global_position.lerp(target_pos, 7.5 * delta)
+		var target_pos := car_pos - fwd * 7.6 + Vector3(0.0, 3.2, 0.0)
+		target_pos.y = maxf(target_pos.y, 1.4)
+		camera.global_position = camera.global_position.lerp(target_pos, 8.0 * delta)
 		camera.look_at(car_pos + fwd * 3.5 + Vector3(0.0, 1.1, 0.0), Vector3.UP)
 	elif _cam_mode == 1:
 		camera.global_position = car_pos + fwd * 0.6 + Vector3(0.0, 1.55, 0.0)

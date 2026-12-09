@@ -14,7 +14,7 @@ var _checkpoints: Array[Vector3] = []
 var _cp_index: int = 0
 var _cp_marker: MeshInstance3D
 var _parking_bay: MeshInstance3D
-var _parking_pos: Vector3 = Vector3(14.0, 0.05, 48.0)
+var _parking_pos: Vector3 = Vector3(12.0, 0.06, 42.0)
 var _parking_hold: float = 0.0
 var _mission_timer: float = 0.0
 var _mission_active: bool = false
@@ -25,23 +25,23 @@ func build_world(city_root: Node3D, traffic_root: Node3D, mission_root: Node3D) 
 
 	_build_ground_and_roads(city_root)
 	_place_city_pack(city_root)
+	_build_perimeter_walls(city_root)
 	_spawn_traffic()
 	_spawn_pedestrians()
 
 func _build_ground_and_roads(parent: Node3D) -> void:
-	# Base grass/urban ground plane
 	var ground_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(440, 440)
+	plane.size = Vector2(900, 900)
 	ground_mesh.mesh = plane
 	var ground_mat := StandardMaterial3D.new()
-	ground_mat.albedo_color = Color(0.14, 0.24, 0.16)
+	ground_mat.albedo_color = Color(0.15, 0.28, 0.17)
 	ground_mat.roughness = 0.95
 	ground_mesh.material_override = ground_mat
 	parent.add_child(ground_mesh)
 
 	var road_mat := StandardMaterial3D.new()
-	road_mat.albedo_color = Color(0.13, 0.14, 0.17)
+	road_mat.albedo_color = Color(0.14, 0.15, 0.18)
 	road_mat.roughness = 0.88
 
 	var line_mat := StandardMaterial3D.new()
@@ -49,7 +49,6 @@ func _build_ground_and_roads(parent: Node3D) -> void:
 	line_mat.emission_enabled = true
 	line_mat.emission = Color(0.45, 0.35, 0.05)
 
-	# Perimeter + Cross Boulevard Loop (size 140x140)
 	var segments := [
 		{"pos": Vector3(0, 0.02, 0), "size": Vector3(14, 0.02, 180)},
 		{"pos": Vector3(0, 0.025, 0), "size": Vector3(180, 0.02, 14)},
@@ -68,7 +67,6 @@ func _build_ground_and_roads(parent: Node3D) -> void:
 		m.material_override = road_mat
 		parent.add_child(m)
 
-	# Dashed center lines along main cross roads
 	for i in range(-8, 9):
 		if abs(i) < 1:
 			continue
@@ -89,23 +87,40 @@ func _build_ground_and_roads(parent: Node3D) -> void:
 		parent.add_child(dash_x)
 
 func _place_city_pack(parent: Node3D) -> void:
-	if not ResourceLoader.exists("res://models/city_pack.glb"):
-		return
-	var packed := ResourceLoader.load("res://models/city_pack.glb")
-	if packed == null or not (packed is PackedScene):
-		return
-
-	# Place 2 scaled city blocks in quadrants so roads stay clear
-	var placements := [
-		{"pos": Vector3(36, 0, -36), "rot": 0.0},
-		{"pos": Vector3(-36, 0, 36), "rot": PI},
+	# Normalized 48m city blocks placed inside the 4 quadrants so roads stay 100% clear
+	var quadrants := [
+		{"pos": Vector3(36, 0, 36), "yaw": 0.0},
+		{"pos": Vector3(-36, 0, -36), "yaw": 180.0},
 	]
-	for p in placements:
-		var inst: Node3D = packed.instantiate()
-		inst.position = p["pos"]
-		inst.rotation.y = p["rot"]
-		inst.scale = Vector3.ONE * 0.65
-		parent.add_child(inst)
+	for q in quadrants:
+		var block := ModelUtils.load_city_block_normalized("res://models/city_pack.glb", 48.0, q["yaw"])
+		block.position = q["pos"]
+		parent.add_child(block)
+
+func _build_perimeter_walls(parent: Node3D) -> void:
+	var wall_mat := StandardMaterial3D.new()
+	wall_mat.albedo_color = Color(0.85, 0.35, 0.15)
+	var bounds := [
+		{"pos": Vector3(0, 0.7, 92), "size": Vector3(186, 1.4, 2)},
+		{"pos": Vector3(0, 0.7, -92), "size": Vector3(186, 1.4, 2)},
+		{"pos": Vector3(92, 0.7, 0), "size": Vector3(2, 1.4, 186)},
+		{"pos": Vector3(-92, 0.7, 0), "size": Vector3(2, 1.4, 186)},
+	]
+	for b in bounds:
+		var sb := StaticBody3D.new()
+		sb.position = b["pos"]
+		var col := CollisionShape3D.new()
+		var shp := BoxShape3D.new()
+		shp.size = b["size"]
+		col.shape = shp
+		sb.add_child(col)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = b["size"]
+		mi.mesh = bm
+		mi.material_override = wall_mat
+		sb.add_child(mi)
+		parent.add_child(sb)
 
 func _spawn_traffic() -> void:
 	var models := [
@@ -113,15 +128,15 @@ func _spawn_traffic() -> void:
 		"res://models/ambulance.glb",
 		"res://models/bmw_i8.glb",
 	]
-	var offsets := [0.0, 2.1, 4.2]
+	var offsets := [0.0, 1.4, 2.8]
 	for i in range(models.size()):
 		var car := ModelUtils.load_glb_normalized(models[i], 4.3, 0.0)
 		_traffic_root.add_child(car)
 		_traffic_cars.append({
 			"node": car,
 			"t": offsets[i],
-			"speed": 0.22 + float(i) * 0.03,
-			"radius": 67.0
+			"speed": 0.20 + float(i) * 0.03,
+			"radius": 68.0
 		})
 
 func _spawn_pedestrians() -> void:
@@ -143,7 +158,6 @@ func _spawn_pedestrians() -> void:
 			"node": ped,
 			"origin_z": s["pos"].z,
 			"dir": s["dir"],
-			"walk_t": 0.0,
 		})
 
 func start_mode(mode: String) -> void:
@@ -171,22 +185,22 @@ func start_mode(mode: String) -> void:
 		_create_checkpoint_marker(_checkpoints[0])
 		emit_signal("mission_updated", "Checkpoint 1 / 8", "Drive through the glowing cyan ring!")
 	elif mode == "parking":
-		_parking_pos = Vector3(12.0, 0.06, 42.0)
+		_parking_pos = Vector3(11.0, 0.06, 36.0)
 		_create_parking_bay(_parking_pos)
-		emit_signal("mission_updated", "Parking Bay: 42m", "Park smoothly inside the green bay!")
+		emit_signal("mission_updated", "Parking Bay: 38m", "Park smoothly inside the green bay!")
 	else:
 		emit_signal("mission_updated", "Free Roam — City Open", "Cruise freely & watch for traffic!")
 
 func _create_checkpoint_marker(pos: Vector3) -> void:
 	_cp_marker = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 4.0
-	cyl.bottom_radius = 4.0
-	cyl.height = 0.35
+	cyl.top_radius = 4.2
+	cyl.bottom_radius = 4.2
+	cyl.height = 0.5
 	_cp_marker.mesh = cyl
 	_cp_marker.position = pos
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.1, 0.9, 1.0, 0.65)
+	mat.albedo_color = Color(0.1, 0.9, 1.0, 0.7)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.emission_enabled = true
 	mat.emission = Color(0.1, 0.85, 1.0)
@@ -196,11 +210,11 @@ func _create_checkpoint_marker(pos: Vector3) -> void:
 func _create_parking_bay(pos: Vector3) -> void:
 	_parking_bay = MeshInstance3D.new()
 	var box := BoxMesh.new()
-	box.size = Vector3(4.2, 0.08, 7.0)
+	box.size = Vector3(4.4, 0.12, 7.2)
 	_parking_bay.mesh = box
 	_parking_bay.position = pos
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.15, 0.95, 0.45, 0.55)
+	mat.albedo_color = Color(0.15, 0.95, 0.45, 0.65)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.emission_enabled = true
 	mat.emission = Color(0.1, 0.85, 0.35)
@@ -208,7 +222,6 @@ func _create_parking_bay(pos: Vector3) -> void:
 	_mission_root.add_child(_parking_bay)
 
 func update_world(delta: float, player_pos: Vector3, player_speed_kmh: float) -> void:
-	# Move AI traffic along square perimeter loop
 	for tc in _traffic_cars:
 		tc["t"] = fmod(tc["t"] + tc["speed"] * delta, 4.0)
 		var t: float = tc["t"]
@@ -231,10 +244,8 @@ func update_world(delta: float, player_pos: Vector3, player_speed_kmh: float) ->
 		node.position = pos
 		node.rotation.y = yaw
 
-	# Move pedestrians along sidewalk
 	for p in _pedestrians:
 		var node: Node3D = p["node"]
-		p["walk_t"] += delta
 		node.position.z += p["dir"] * 1.35 * delta
 		if absf(node.position.z - p["origin_z"]) > 18.0:
 			p["dir"] *= -1.0
@@ -258,7 +269,7 @@ func update_world(delta: float, player_pos: Vector3, player_speed_kmh: float) ->
 				emit_signal("mission_updated", "CP %d/%d" % [_cp_index + 1, _checkpoints.size()], "Checkpoint Cleared!")
 	elif current_mode == "parking" and _parking_bay != null:
 		var dist := Vector2(player_pos.x - _parking_pos.x, player_pos.z - _parking_pos.z).length()
-		if dist < 2.8 and player_speed_kmh < 2.2:
+		if dist < 2.9 and player_speed_kmh < 2.2:
 			_parking_hold += delta
 			emit_signal("mission_updated", "Hold Still... %.1fs" % (1.4 - _parking_hold), "")
 			if _parking_hold >= 1.4:
